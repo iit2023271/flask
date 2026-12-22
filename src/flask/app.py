@@ -88,7 +88,9 @@ def remove_ctx(f: F) -> F:
 
         return f(self, *args, **kwargs)
 
-    return update_wrapper(wrapper, f)  # type: ignore[return-value]
+    wrapper = update_wrapper(wrapper, f)
+    wrapper._flask_ctx_wrapper = True  # type: ignore[attr-defined]
+    return wrapper  # type: ignore[return-value]
 
 
 # The overridden method may call super().base_method without the new ctx arg.
@@ -102,7 +104,9 @@ def add_ctx(f: F) -> F:
 
         return f(self, *args, **kwargs)
 
-    return update_wrapper(wrapper, f)  # type: ignore[return-value]
+    wrapper = update_wrapper(wrapper, f)
+    wrapper._flask_ctx_wrapper = True  # type: ignore[attr-defined]
+    return wrapper  # type: ignore[return-value]
 
 
 class Flask(App):
@@ -275,6 +279,11 @@ class Flask(App):
                 # not overridden
                 continue
 
+            if getattr(method, "_flask_ctx_wrapper", False) and hasattr(
+                method, "__wrapped__"
+            ):
+                continue
+
             # get the second parameter (first is self)
             iter_params = iter(inspect.signature(method).parameters.values())
             next(iter_params)
@@ -303,7 +312,8 @@ class Flask(App):
                     stacklevel=2,
                 )
                 setattr(cls, method.__name__, remove_ctx(method))
-                setattr(Flask, method.__name__, add_ctx(base_method))
+                if not getattr(base_method, "_flask_ctx_wrapper", False):
+                    setattr(Flask, method.__name__, add_ctx(base_method))
 
     def __init__(
         self,

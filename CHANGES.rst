@@ -30,6 +30,9 @@ Unreleased
     of only lower case file extensions. :pr:`6012`
 -   Fix parsing IPv6 with port in ``run`` and the test client. :pr:`6096`
 -   Add ``app.query`` route decorator for the HTTP QUERY method.
+-   Subclassing a ``Flask`` subclass with a legacy method override no longer
+    emits a duplicate deprecation warning or wraps the method again.
+    :issue:`6200`
 
 
 Version 3.1.3
